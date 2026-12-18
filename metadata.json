@@ -1,0 +1,8 @@
+{
+  "name": "Real Funded",
+  "description": "Real Funded institutional prop trading platform with 1-Step and 2-Step challenges, Telegram 1,000-point free $5,000 account rewards, and an interactive live trading terminal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

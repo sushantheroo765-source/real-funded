@@ -1,0 +1,299 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidShortId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'points', 'telegramClaimed',
+          'telegramHandle', 'claimedRewards', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'points', 'telegramClaimed',
+          'telegramHandle', 'claimedRewards', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 150
+        && data.points is int && data.points >= 0 && data.points <= 1000000
+        && data.telegramClaimed is bool
+        && data.telegramHandle is string && data.telegramHandle.size() <= 64
+        && data.claimedRewards is list && data.claimedRewards.size() <= 20
+        && (data.claimedRewards.size() == 0 || (data.claimedRewards[0] is string && data.claimedRewards[0].size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTradingAccount(data, userId, accountId) {
+      return data.keys().hasAll([
+          'accountId', 'ownerId', 'label', 'planType', 'phase',
+          'initialBalance', 'balance', 'equity', 'dailyStartBalance',
+          'profitTargetPct', 'maxDailyLossPct', 'maxTotalLossPct',
+          'tradingDays', 'profitSplitPct', 'status', 'source',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'accountId', 'ownerId', 'label', 'planType', 'phase',
+          'initialBalance', 'balance', 'equity', 'dailyStartBalance',
+          'profitTargetPct', 'maxDailyLossPct', 'maxTotalLossPct',
+          'tradingDays', 'profitSplitPct', 'status', 'source',
+          'createdAt', 'updatedAt'
+        ])
+        && data.accountId is string && data.accountId == accountId && isValidShortId(data.accountId)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.planType in ['2-Step Standard', '1-Step Instant', 'Instant Funding']
+        && data.phase in ['Phase 1', 'Phase 2', 'Funded', 'Breached']
+        && (data.initialBalance is int || data.initialBalance is float) && data.initialBalance >= 1000 && data.initialBalance <= 1000000
+        && (data.balance is int || data.balance is float) && data.balance >= 0 && data.balance <= 5000000
+        && (data.equity is int || data.equity is float) && data.equity >= 0 && data.equity <= 5000000
+        && (data.dailyStartBalance is int || data.dailyStartBalance is float) && data.dailyStartBalance >= 0 && data.dailyStartBalance <= 5000000
+        && (data.profitTargetPct is int || data.profitTargetPct is float) && data.profitTargetPct >= 0 && data.profitTargetPct <= 50
+        && (data.maxDailyLossPct is int || data.maxDailyLossPct is float) && data.maxDailyLossPct >= 1 && data.maxDailyLossPct <= 25
+        && (data.maxTotalLossPct is int || data.maxTotalLossPct is float) && data.maxTotalLossPct >= 1 && data.maxTotalLossPct <= 50
+        && data.tradingDays is int && data.tradingDays >= 0 && data.tradingDays <= 10000
+        && data.profitSplitPct is int && data.profitSplitPct >= 50 && data.profitSplitPct <= 100
+        && data.status in ['active', 'passed', 'breached', 'funded']
+        && data.source in ['reward_claim', 'challenge_checkout', 'demo']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTradeOrder(data, userId, accountId, tradeId) {
+      return data.keys().hasAll([
+          'tradeId', 'ownerId', 'accountId', 'symbol', 'side', 'orderType',
+          'lots', 'entryPrice', 'closePrice', 'stopLoss', 'takeProfit',
+          'pnl', 'status', 'openedAt', 'closedAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'tradeId', 'ownerId', 'accountId', 'symbol', 'side', 'orderType',
+          'lots', 'entryPrice', 'closePrice', 'stopLoss', 'takeProfit',
+          'pnl', 'status', 'openedAt', 'closedAt', 'updatedAt'
+        ])
+        && data.tradeId is string && data.tradeId == tradeId && isValidShortId(data.tradeId)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.accountId is string && data.accountId == accountId && isValidShortId(data.accountId)
+        && data.symbol is string && data.symbol.size() >= 3 && data.symbol.size() <= 20
+        && data.side in ['BUY', 'SELL']
+        && data.orderType in ['MARKET', 'LIMIT']
+        && (data.lots is int || data.lots is float) && data.lots > 0 && data.lots <= 100
+        && (data.entryPrice is int || data.entryPrice is float) && data.entryPrice > 0
+        && (data.closePrice is int || data.closePrice is float) && data.closePrice >= 0
+        && (data.stopLoss is int || data.stopLoss is float) && data.stopLoss >= 0
+        && (data.takeProfit is int || data.takeProfit is float) && data.takeProfit >= 0
+        && (data.pnl is int || data.pnl is float) && data.pnl >= -1000000 && data.pnl <= 1000000
+        && data.status in ['open', 'pending', 'closed']
+        && data.openedAt is timestamp
+        && data.closedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPaymentSubmission(data, userId, paymentId) {
+      return data.keys().hasAll([
+          'paymentId', 'ownerId', 'planType', 'accountSize',
+          'amountUsdt', 'couponCode', 'discountPct', 'network',
+          'depositAddress', 'txHash', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'paymentId', 'ownerId', 'planType', 'accountSize',
+          'amountUsdt', 'couponCode', 'discountPct', 'network',
+          'depositAddress', 'txHash', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.paymentId is string && data.paymentId == paymentId && isValidShortId(data.paymentId)
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.planType in ['2-Step Standard', '1-Step Instant', 'Instant Funding']
+        && data.accountSize is int && data.accountSize in [5000, 10000, 25000, 50000, 100000, 200000]
+        && (data.amountUsdt is int || data.amountUsdt is float) && data.amountUsdt > 0 && data.amountUsdt <= 100000
+        && data.couponCode is string && data.couponCode.size() <= 32
+        && data.discountPct is int
+        && (
+          (data.discountPct == 0 && data.couponCode == '')
+          || (data.discountPct == 97 && data.couponCode == 'RealFunded22' && data.accountSize >= 10000)
+        )
+        && data.network == 'USDT_BEP20'
+        && data.depositAddress == '0xcE5cf66471127c58539B0C49F4a96703c4BDed82'
+        && data.txHash is string && data.txHash.size() == 66 && data.txHash.matches('^0x[a-fA-F0-9]{64}$')
+        && data.status in ['pending_verification', 'verified']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- /users/{userId} ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().points == 0
+        && incoming().telegramClaimed == false
+        && incoming().claimedRewards.size() == 0
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Claim +1,000 Telegram channel join bonus (one-time)
+          (
+            existing().telegramClaimed == false
+            && incoming().telegramClaimed == true
+            && incoming().points == existing().points + 1000
+            && incoming().diff(existing()).affectedKeys().hasOnly(['telegramClaimed', 'telegramHandle', 'points', 'updatedAt'])
+          )
+          ||
+          // Action 2: Redeem reward points (cost 1000, 1500, 2500, or 5000)
+          (
+            incoming().telegramClaimed == existing().telegramClaimed
+            && incoming().claimedRewards.size() == existing().claimedRewards.size() + 1
+            && (
+              incoming().points == existing().points - 1000
+              || incoming().points == existing().points - 1500
+              || incoming().points == existing().points - 2500
+              || incoming().points == existing().points - 5000
+            )
+            && incoming().diff(existing()).affectedKeys().hasOnly(['points', 'claimedRewards', 'updatedAt'])
+          )
+          ||
+          // Action 3: Update display profile fields
+          (
+            incoming().points == existing().points
+            && incoming().telegramClaimed == existing().telegramClaimed
+            && incoming().claimedRewards == existing().claimedRewards
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'telegramHandle', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+
+      // --- /users/{userId}/accounts/{accountId} ---
+      match /accounts/{accountId} {
+        allow get: if isValidId(userId) && isValidShortId(accountId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidShortId(accountId)
+          && isOwner(userId)
+          && isValidTradingAccount(incoming(), userId, accountId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && (
+            incoming().source != 'reward_claim'
+            || getAfter(/databases/$(database)/documents/users/$(userId)).data.points <= get(/databases/$(database)/documents/users/$(userId)).data.points - 1000
+          );
+
+        allow update: if isValidId(userId)
+          && isValidShortId(accountId)
+          && isOwner(userId)
+          && isValidTradingAccount(incoming(), userId, accountId)
+          && incoming().accountId == existing().accountId
+          && incoming().ownerId == existing().ownerId
+          && incoming().initialBalance == existing().initialBalance
+          && incoming().source == existing().source
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'breached'
+          && (
+            // Action 1: Update account equity/balance/tradingDays/phase from trade execution
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'balance', 'equity', 'dailyStartBalance', 'tradingDays',
+              'phase', 'profitTargetPct', 'status', 'profitSplitPct', 'updatedAt'
+            ])
+          );
+
+        allow delete: if isValidId(userId) && isValidShortId(accountId) && isOwner(userId);
+
+        // --- /users/{userId}/accounts/{accountId}/trades/{tradeId} ---
+        match /trades/{tradeId} {
+          allow get: if isValidId(userId) && isValidShortId(accountId) && isValidShortId(tradeId) && isOwner(userId);
+          allow list: if isValidId(userId) && isValidShortId(accountId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+          allow create: if isValidId(userId)
+            && isValidShortId(accountId)
+            && isValidShortId(tradeId)
+            && isOwner(userId)
+            && isValidTradeOrder(incoming(), userId, accountId, tradeId)
+            && incoming().openedAt == request.time
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/accounts/$(accountId));
+
+          allow update: if isValidId(userId)
+            && isValidShortId(accountId)
+            && isValidShortId(tradeId)
+            && isOwner(userId)
+            && isValidTradeOrder(incoming(), userId, accountId, tradeId)
+            && incoming().tradeId == existing().tradeId
+            && incoming().ownerId == existing().ownerId
+            && incoming().accountId == existing().accountId
+            && incoming().symbol == existing().symbol
+            && incoming().side == existing().side
+            && incoming().openedAt == existing().openedAt
+            && incoming().updatedAt == request.time
+            && existing().status != 'closed'
+            && (
+              // Action 1: Modify SL / TP
+              incoming().diff(existing()).affectedKeys().hasOnly(['stopLoss', 'takeProfit', 'updatedAt'])
+              ||
+              // Action 2: Fill pending limit order or close open position
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'closePrice', 'pnl', 'closedAt', 'updatedAt'])
+            );
+
+          allow delete: if false;
+        }
+      }
+
+      // --- /users/{userId}/payments/{paymentId} ---
+      match /payments/{paymentId} {
+        allow get: if isValidId(userId) && isValidShortId(paymentId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isValidId(userId)
+          && isValidShortId(paymentId)
+          && isOwner(userId)
+          && isValidPaymentSubmission(incoming(), userId, paymentId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}

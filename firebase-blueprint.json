@@ -1,0 +1,329 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated trader profile and reward points ledger.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "points": {
+          "type": "integer",
+          "description": "Current Real Funded reward points balance."
+        },
+        "telegramClaimed": {
+          "type": "boolean",
+          "description": "Whether the 1,000-point Telegram channel join bonus was claimed."
+        },
+        "telegramHandle": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "claimedRewards": {
+          "type": "array",
+          "description": "List of reward IDs redeemed by the trader."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "points",
+        "telegramClaimed",
+        "telegramHandle",
+        "claimedRewards",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TradingAccount": {
+      "title": "TradingAccount",
+      "description": "Funded or evaluation prop trading challenge account.",
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "planType": {
+          "type": "string",
+          "enum": ["2-Step Standard", "1-Step Instant", "Instant Funding"]
+        },
+        "phase": {
+          "type": "string",
+          "enum": ["Phase 1", "Phase 2", "Funded", "Breached"]
+        },
+        "initialBalance": {
+          "type": "number"
+        },
+        "balance": {
+          "type": "number"
+        },
+        "equity": {
+          "type": "number"
+        },
+        "dailyStartBalance": {
+          "type": "number"
+        },
+        "profitTargetPct": {
+          "type": "number"
+        },
+        "maxDailyLossPct": {
+          "type": "number"
+        },
+        "maxTotalLossPct": {
+          "type": "number"
+        },
+        "tradingDays": {
+          "type": "integer"
+        },
+        "profitSplitPct": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "passed", "breached", "funded"]
+        },
+        "source": {
+          "type": "string",
+          "enum": ["reward_claim", "challenge_checkout", "demo"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "accountId",
+        "ownerId",
+        "label",
+        "planType",
+        "phase",
+        "initialBalance",
+        "balance",
+        "equity",
+        "dailyStartBalance",
+        "profitTargetPct",
+        "maxDailyLossPct",
+        "maxTotalLossPct",
+        "tradingDays",
+        "profitSplitPct",
+        "status",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TradeOrder": {
+      "title": "TradeOrder",
+      "description": "Individual trading position or order executed in the terminal.",
+      "type": "object",
+      "properties": {
+        "tradeId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "accountId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "symbol": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "side": {
+          "type": "string",
+          "enum": ["BUY", "SELL"]
+        },
+        "orderType": {
+          "type": "string",
+          "enum": ["MARKET", "LIMIT"]
+        },
+        "lots": {
+          "type": "number"
+        },
+        "entryPrice": {
+          "type": "number"
+        },
+        "closePrice": {
+          "type": "number"
+        },
+        "stopLoss": {
+          "type": "number"
+        },
+        "takeProfit": {
+          "type": "number"
+        },
+        "pnl": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["open", "pending", "closed"]
+        },
+        "openedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "closedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "tradeId",
+        "ownerId",
+        "accountId",
+        "symbol",
+        "side",
+        "orderType",
+        "lots",
+        "entryPrice",
+        "closePrice",
+        "stopLoss",
+        "takeProfit",
+        "pnl",
+        "status",
+        "openedAt",
+        "closedAt",
+        "updatedAt"
+      ]
+    },
+    "PaymentSubmission": {
+      "title": "PaymentSubmission",
+      "description": "USDT BEP-20 challenge fee payment submission.",
+      "type": "object",
+      "properties": {
+        "paymentId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "planType": {
+          "type": "string",
+          "enum": ["2-Step Standard", "1-Step Instant", "Instant Funding"]
+        },
+        "accountSize": {
+          "type": "integer"
+        },
+        "amountUsdt": {
+          "type": "number"
+        },
+        "couponCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "discountPct": {
+          "type": "integer"
+        },
+        "network": {
+          "type": "string",
+          "enum": ["USDT_BEP20"]
+        },
+        "depositAddress": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "txHash": {
+          "type": "string",
+          "maxLength": 80,
+          "pattern": "^0x[a-fA-F0-9]{64}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_verification", "verified"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "paymentId",
+        "ownerId",
+        "planType",
+        "accountSize",
+        "amountUsdt",
+        "couponCode",
+        "discountPct",
+        "network",
+        "depositAddress",
+        "txHash",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and reward points ledger."
+    },
+    "/users/{userId}/accounts/{accountId}": {
+      "schema": { "$ref": "#/entities/TradingAccount" },
+      "description": "Prop firm challenge and funded trading accounts owned by the user."
+    },
+    "/users/{userId}/accounts/{accountId}/trades/{tradeId}": {
+      "schema": { "$ref": "#/entities/TradeOrder" },
+      "description": "Open, pending, and closed trades executed on a specific trading account."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentSubmission" },
+      "description": "USDT BEP-20 challenge checkout payment records submitted by the user."
+    }
+  }
+}
